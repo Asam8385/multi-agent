@@ -59,9 +59,7 @@ async def main():
       previous_agent findings:
       {previous_findings or "No previous findings"}
 
-      Complete your assigned responsibility
-
-      
+      Complete your assigned responsibility   
       """
 
       response = await agents[name].ainvoke(
@@ -69,7 +67,7 @@ async def main():
             "messages" : [
                {
                   "role" : "user" ,
-                  "content" : "prompt"
+                  "content" : prompt
                }
             ]
          }
