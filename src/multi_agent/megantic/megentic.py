@@ -196,3 +196,18 @@ async def main():
         ) 
         for name , role in ROLES.items()
     }
+
+    async def ask(name: str , prompt: str):
+
+        result = await agents[name].ainvoke({
+                        "message" : [
+                            {
+                                "role" : "user",
+                                "content" : prompt
+                            }
+                        ]
+        }
+
+        )
+
+
