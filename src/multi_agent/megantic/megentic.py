@@ -33,3 +33,28 @@ Nova Motors is a fictional company.
 """
 
 
+
+
+ROLES = {
+    "market": "Analyse market demand and opportunities.",
+
+    "financial": "Analyse revenue, profitability and debt.",
+
+    "risk": "Identify financial and operational risks.",
+
+    "esg": "Analyse environmental and governance concerns.",
+
+    "report": "Generate a balanced final business report."
+}
+
+
+SPECIALISTS = [
+    "market",
+    "financial",
+    "risk",
+    "esg"
+]
+
+MAX_TURNS = 8
+MAX_STALLS = 2
+MAX_REPLANS = 2
