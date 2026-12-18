@@ -211,3 +211,83 @@ async def main():
         )
 
 
+#   outer loop 
+    async def planner_node(state: State):
+
+        is_replan = bool(state["task_ledger"])
+
+        print(
+            "\n[PLANNER] "
+            + ("Revising plan" if is_replan
+               else "Creating initial plan")
+        )
+
+        system_prompt = """
+        You are a Magentic planning manager.
+
+        Create a practical plan using the available
+        specialist agents.
+
+        Separate known facts from missing information.
+
+        If a previous plan exists, identify why it
+        failed to produce progress and revise it.
+
+        Preserve useful existing findings.
+
+        Do not request unavailable external data.
+        Instead, plan around the limitations.
+
+        Your plan must address the original task.
+        """
+
+        user_prompt = f"""
+        Original task:
+        {state["task"]}
+
+        Authoritative company facts:
+        {state["facts"]}
+
+        Available specialists:
+        {ROLES}
+
+        Previous task ledger:
+        {json.dumps(state["task_ledger"], indent=2)}
+
+        Latest progress evaluation:
+        {json.dumps(state["progress_ledger"], indent=2)}
+
+        Previous agent findings:
+        {chr(10).join(state["history"])}
+
+        Create or revise the task ledger.
+        """
+
+        ledger = await planner_model.ainvoke([
+            {
+                "role": "system",
+                "content": system_prompt
+            },
+            {
+                "role": "user",
+                "content": user_prompt
+            }
+        ])
+
+        task_ledger = ledger.model_dump()
+
+        return {
+            "task_ledger": task_ledger,
+
+            "plan_history": [task_ledger],
+
+            "stalls": 0,
+
+            "replans": (
+                state["replans"] + int(is_replan)
+            )
+        }
+
+        
+
+
