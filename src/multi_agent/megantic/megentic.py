@@ -113,3 +113,39 @@ class ProgressLedger(BaseModel):
     reason: str = Field(
         description="Justification of the progress assessment and next action."
     )
+
+
+
+class State(TypedDict):
+
+    task: str
+
+    facts: str
+
+    task_ledger: dict
+
+    progress_ledger: dict
+
+    history: Annotated[list[str], operator.add]
+
+    plan_history: Annotated[list[dict], operator.add]
+
+    instruction: str
+
+    turns: int
+
+    stalls: int
+
+    replans: int
+
+    evaluated_turn: int
+
+    status: Literal[
+        "running",
+        "completed",
+        "incomplete"
+    ]
+
+    stop_reason: str
+
+    report: str
