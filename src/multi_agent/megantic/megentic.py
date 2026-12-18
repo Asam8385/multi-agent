@@ -58,3 +58,58 @@ SPECIALISTS = [
 MAX_TURNS = 8
 MAX_STALLS = 2
 MAX_REPLANS = 2
+
+
+Worker = Literal[
+    "market",
+    "financial",
+    "risk",
+    "esg"
+]
+
+
+
+# ledger shema need for this type
+
+## task ledger
+
+class TaskLedger(BaseModel):
+
+    known_facts: list[str] = Field(
+        description="Facts supported by supplied information."
+    )
+
+    missing_information: list[str] = Field(
+        description="Important information not available."
+    )
+
+    plan: list[str] = Field(
+        description="Actionable steps for solving the task."
+    )
+
+
+## Progress Ledger 
+
+class ProgressLedger(BaseModel):
+
+    goal_achieved: bool = Field(
+        description="Whether the original task is sufficiently addressed."
+    )
+
+    making_progress: bool = Field(
+        description="Whether the latest worker contribution adds useful progress."
+    )
+
+    in_loop: bool = Field(
+        description="Whether agents are repeating work without improvement."
+    )
+
+    next_agent: Worker
+
+    instruction: str = Field(
+        description="Specific task for the next selected specialist."
+    )
+
+    reason: str = Field(
+        description="Justification of the progress assessment and next action."
+    )
