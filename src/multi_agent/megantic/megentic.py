@@ -149,3 +149,50 @@ class State(TypedDict):
     stop_reason: str
 
     report: str
+
+
+
+async def main():
+
+    load_dotenv()
+
+    model = ChatOpenAI(
+        model="",
+        temperature= 0.5,
+        timeout=60,
+        max_retries=2
+    )
+
+
+    planner_model = model.with_structured_output(
+        TaskLedger
+    )
+
+    manager_model = model.with_structured_output(
+        ProgressLedger
+    )
+
+
+    agents = {
+        name : create_agent(
+            model=model,
+            system_prompt=f"""
+            You are the {name} agent.
+
+            Responsibility:
+            {role}
+
+            Use only supplied company facts.
+
+            Previous findings are interpretations,
+            not independently verified evidence.
+
+            Do not invent missing information.
+
+            Acknowledge uncertainty and limitations.
+
+            Avoid unnecessary repetition.
+            """           
+        ) 
+        for name , role in ROLES.items()
+    }
