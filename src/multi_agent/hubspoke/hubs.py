@@ -90,6 +90,52 @@ class HubDecision(BaseModel):
 
 
 class ModelBusyError(TimeoutError):
+    pass
+
+
+
+class HubandSpoke:
+    def __init__(self):
+        self.slot = asyncio.Semaphore(MAX_CONCURRENT_CALLS)
+        self.model = ChatOpenAI(
+            model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+            timeout=CALL_TIMEOUT,
+            max_retries=0,
+            max_tokens=1200,
+            cache=False,
+        )
+
+        self.router =   self.model.with_structured_output(
+            HubDecision , method="json_schema" , strict=True
+        )
+
+        self.graph = self.build_graph()
+
+
+    async def invoke(self , runnable , system_msg : str , data : dict ) :
+
+        try:
+            async with asyncio.timeout(CALL_TIMEOUT):
+
+                await self.slot.acquire()
+        except TimeoutError as exe:
+            raise ModelBusyError("model is busy right now") from exe
+
+        try:
+            async with asyncio.timeout(CALL_TIMEOUT):
+                await runnable.ainvoke([
+                    SystemMessage(content=system_msg), 
+                    HumanMessage(content=json.dumps(data , ensure_ascii=True))
+                ])
+        finally:
+             self.slot.release()
+
+
+    
+
+                
+                
+
 
 
 
