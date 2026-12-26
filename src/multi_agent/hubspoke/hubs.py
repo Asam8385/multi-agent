@@ -260,7 +260,56 @@ class HubandSpoke:
             return {"status": "partial", "report":
                     f"Final synthesis unavailable ({type(exc).__name__}). Raw findings:\n" + raw + suffix}
 
-    
+
+
+    def build_graph(self):
+        builder = StateGraph(GraphState)
+        builder.add_node("hub", self.hub)
+        builder.add_node("spoke", self.spoke)
+        builder.add_node("report", self.report)
+        builder.add_edge(START, "hub")
+        builder.add_conditional_edges("hub", self.route, ["spoke", "report"])
+        builder.add_edge("spoke", "hub")  # Fan-in after the parallel superstep.
+        builder.add_edge("report", END)
+        return builder.compile()
+
+    async def run(self, task: str, context: str = "") -> GraphState:
+        if not isinstance(task, str) or not task.strip():
+            raise ValueError("Task must be a non-empty string.")
+        if not isinstance(context, str) or len(task) + len(context) > MAX_INPUT_CHARS:
+            raise ValueError("Task and context must be strings within the input limit.")
+
+        # Fresh graph state for each request; the shared object holds only dependencies.
+        run_id = uuid.uuid4().hex[:12]
+        async with asyncio.timeout(WORKFLOW_TIMEOUT):
+            return await self.graph.ainvoke(
+                {"run_id": run_id, "task": task, "context": context, "round": 0, "findings": []},
+                config={"recursion_limit": 20, "max_concurrency": MAX_CONCURRENT_CALLS},
+            )
+
+
+
+async def main() -> int:
+    if not os.getenv("OPENAI_API_KEY"):
+        logger.error("Set OPENAI_API_KEY before running.")
+        return 1
+    try:
+        result = await HubandSpoke().run(TASK, CONTEXT)
+    except Exception as exc:
+        logger.error("Workflow failed: %s", type(exc).__name__)
+        return 1
+
+    print(f"\n=== FINAL REPORT ({result['status'].upper()}) ===\n{result['report']}")
+    return {"ok": 0, "partial": 2, "failed": 1}[result["status"]]
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    try:
+        raise SystemExit(asyncio.run(main()))
+    except KeyboardInterrupt:
+        raise SystemExit(130)
+
 
 
 
