@@ -5,18 +5,14 @@ import operator
 from typing import TypedDict , Annotated
 from dotenv import load_dotenv
 
-
-
-
 from langchain.agents import create_agent
 from langchain_openai import ChatOpenAI
+
 
 
 from langgraph.graph import START , END , StateGraph
 
 from src.multi_agent.sequence.config import ROLES , TASK , GUARDRAILS
-
-
 
 class State(TypedDict):
 
@@ -132,28 +128,31 @@ async def main():
 
    print(graph.get_graph().draw_ascii())
 
+   with open("text.txt" , "w+") as file:
+      file.write(graph.get_graph().draw_ascii())
+
    print("\n\nWorkflow completed.")
 
-   async for update in graph.astream(
-      initial,
-      stream_mode = ""
-   ): 
+   # async for update in graph.astream(
+   #    initial,
+   #    stream_mode = ""
+   # ): 
 
-        for node_name, result in update.items():
+   #      for node_name, result in update.items():
 
-            print(f"\n{'=' * 50}")
-            print(f"AGENT: {node_name.upper()}")
-            print("=" * 50)
+   #          print(f"\n{'=' * 50}")
+   #          print(f"AGENT: {node_name.upper()}")
+   #          print("=" * 50)
 
-            if node_name == "report":
+   #          if node_name == "report":
 
-                print(result["report"])
+   #              print(result["report"])
 
-            else:
+   #          else:
 
-                print(result["findings"][0])
+   #              print(result["findings"][0])
 
-   print("\nWorkflow completed.")
+   # print("\nWorkflow completed.")
 
 
 if __name__ == "__main__":
