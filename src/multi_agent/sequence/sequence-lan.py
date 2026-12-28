@@ -3,7 +3,9 @@ import os
 import operator
 
 from typing import TypedDict , Annotated
-from dotenv import load_env
+from dotenv import load_dotenv
+
+
 
 
 from langchain.agents import create_agent
@@ -27,13 +29,13 @@ class State(TypedDict):
 async def main():
 
 
-   load_env()
+   load_dotenv()
 
    model = ChatOpenAI(
       model = "gpt-4.1-mini",
       temperature=0.5,
       timeout=60,
-      api_key="",
+      api_key="dummy",
       max_retries=2
    )
 
@@ -128,6 +130,8 @@ async def main():
       "report" : ""
    }
 
+   print(graph.get_graph().draw_ascii())
+
    print("\n\nWorkflow completed.")
 
    async for update in graph.astream(
@@ -154,16 +158,7 @@ async def main():
 
 if __name__ == "__main__":
    asyncio.run(main())
-
-
-
-
-
-
-
-
-
-
+   
 
 
 
