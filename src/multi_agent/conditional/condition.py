@@ -94,7 +94,7 @@ async def main():
     agents = {
         name: create_agent(
             model=model,
-            system_prompt=role + GUARDRAILS
+            system_prompt=role + GUARDRAILS,
         )
         for name, role in ROLES.items()
         if name != "review"

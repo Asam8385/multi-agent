@@ -9,10 +9,12 @@ from langgraph.graph import START , END , StateGraph
 from langgraph.types import Command
 
 from langchain_openai import ChatOpenAI # foundary supported class
+from langchain_core.messages import AIMessage , HumanMessage , SystemMessage
 
 from typing import Annotated , TypedDict , Literal
 from dotenv import load_dotenv
 from pydantic import BaseModel , Field
+
 
 
 TASK = """
@@ -287,6 +289,91 @@ async def main():
                 state["replans"] + int(is_replan)
             )
         }
+
+
+
+    async def manager_node(
+            state: State
+    ) -> Command[Literal["market" , "financial" , "risk" , "esg" , "planner" , "report"]]:
+
+        system_prompt = """
+        You are a Magentic progress manager.
+        Judge whether the task is achieved, whether the latest work made
+        progress and whether the agents are looping.
+        Then pick the next specialist and give a specific instruction.
+        """
+
+        user_prompt = f"""
+        Original task: {state["task"]}
+        Company facts: {state["facts"]}
+        Task ledger: {json.dumps(state["task_ledger"], indent=2)}
+        Specialists: {SPECIALISTS}
+        Findings so far:
+        {chr(10).join(state["history"]) or "None"}
+        """
+
+        ledger = manager_model.ainvoke(
+            [
+                SystemMessage , HumanMessage
+            ]
+        )
+
+        turns = state["turns"]
+
+        stalls = state["stalls"]
+
+        if turns > state["evaluated_turn"] : 
+            if ledger.in_loop or not ledger.making_progress :
+                stalls +=1
+            else:
+                stalls = 0
+
+
+        update = {
+            "progress_ledger": ledger.model_dump(),
+            "instruction": ledger.instruction,
+            "stalls": stalls,
+            "evaluated_turn": turns,           
+        }
+
+        if ledger.goal_achieved and turns > 0:
+            update.update(status="completed", stop_reason="Goal achieved")
+            goto = "report"
+        elif turns >= MAX_TURNS:
+            update.update(status="incomplete", stop_reason="Turn limit reached")
+            goto = "report"
+        elif stalls >= MAX_STALLS:
+            if state["replans"] < MAX_REPLANS:
+                goto = "planner"
+            else:
+                update.update(status="incomplete", stop_reason="Replan limit reached")
+                goto = "report"
+        else:
+            goto = ledger.next_agent
+
+
+        return Command(update=update , goto=goto)
+
+
+    
+
+
+    
+
+
+             
+
+
+
+
+
+
+
+
+
+
+
+    
 
 
     
