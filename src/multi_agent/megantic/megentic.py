@@ -159,7 +159,8 @@ async def main():
     load_dotenv()
 
     model = ChatOpenAI(
-        model="",
+        model="dummy",
+        api_key="dummy",
         temperature= 0.5,
         timeout=60,
         max_retries=2
@@ -353,6 +354,103 @@ async def main():
 
 
         return Command(update=update , goto=goto)
+
+
+
+    def make_specialist(name: str):
+
+        async def node(state: State):
+            print(f"\n[{name.upper()}] {state['instruction']}")
+            text = await ask(
+                name,
+                f"""
+                Original task: {state["task"]}
+                Company facts: {state["facts"]}
+                Previous findings:
+                {chr(10).join(state["history"]) or "None"}
+                Your instruction: {state["instruction"]}
+                """,
+            )
+            return {"history": [f"{name}: {text}"], "turns": state["turns"] + 1}
+
+        return node
+
+
+    async def report_node(state: State):
+        print("\n[REPORT] Writing final report")
+        report = await ask(
+            "report",
+            f"""
+            Original task: {state["task"]}
+            Company facts: {state["facts"]}
+            Status: {state["status"]} ({state["stop_reason"]})
+            Findings:
+            {chr(10).join(state["history"])}
+
+            Write the report. If the status is incomplete, state what is missing.
+            """,
+        )
+        return {"report": report}
+
+
+
+    builder = StateGraph(State)
+    builder.add_node("planner", planner_node)
+    builder.add_node("manager", manager_node)
+    builder.add_node("report", report_node)
+
+    for name in SPECIALISTS:
+        builder.add_node(name, make_specialist(name))
+        builder.add_edge(name, "manager")
+
+    builder.add_edge(START, "planner")
+    builder.add_edge("planner", "manager")
+    builder.add_edge("report", END)
+
+    graph = builder.compile()
+
+
+    print(graph.get_graph().draw_ascii())
+
+
+    initial: State = {
+        "task": TASK,
+        "facts": FACTS,
+        "task_ledger": {},
+        "progress_ledger": {},
+        "history": [],
+        "plan_history": [],
+        "instruction": "",
+        "turns": 0,
+        "stalls": 0,
+        "replans": 0,
+        "evaluated_turn": 0,
+        "status": "running",
+        "stop_reason": "",
+        "report": "",
+    }
+
+    # result = await graph.ainvoke(initial, config={"recursion_limit": 50})
+
+    # print("\n" + "=" * 50)
+    # print(f"Status: {result['status']} ({result['stop_reason']})")
+    # print("=" * 50)
+    # print(result["report"])
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+
+
+
+
+
+        
+
+
+
+
+    
 
 
     
